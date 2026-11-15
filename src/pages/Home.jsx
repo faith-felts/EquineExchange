@@ -19,7 +19,7 @@ export default function Home() {
         <div className="hero-note">HORSES, PEOPLE, AND THE MOMENTS IN BETWEEN</div>
       </section>
       <section className="intro-strip">
-        <div className="container intro-inner"><p><span className="intro-mark">✳</span> A more considered way to find your horse.</p><span>Discover · Compare · Connect</span></div>
+        <div className="container intro-inner"><p><span className="intro-mark">✳</span> A more convenient way to find your horse.</p><span>Discover · Compare · Connect</span></div>
       </section>
       <section className="container featured-section">
         <SectionHeading eyebrow="The marketplace" title="Good ones, right now." description="Meet a few of the horses waiting for their next person.">

@@ -22,13 +22,26 @@ npm install
 npm run dev
 ```
 
-Vite prints a local URL (normally `http://localhost:5173`). To run the production build and tests:
+Vite prints a local URL (normally `http://localhost:5173`). To run the tests and verify the production build:
 
 ```sh
 npm test
 npm run build
-npm run preview
 ```
+
+To preview the production build locally, run `npm run preview` after building.
+
+## Tests
+
+Tests use Vitest with jsdom and React Testing Library. Run the complete suite with `npm test`; Vitest exits with a non-zero status if any test fails. Tests are organized beside the behavior they cover:
+
+- **Marketplace:** search, combined filters, bid sorting, empty results, and clearing filters.
+- **Horse cards and favorites:** listing content, details links, saving/removing favorites, and buyer shortlist empty/populated states.
+- **Auction state and seller listings:** bid updates, unknown listing IDs, new-listing defaults, seller form submission, and form reset.
+- **Horse details:** valid bid updates, rejected amounts below the minimum or outside $100 whole-number increments, and missing listings.
+- **Breed information:** loading, successful summary rendering, missing articles, request failures, title encoding, and HTTP errors.
+
+Network-dependent breed lookups are mocked in component tests; service tests stub `fetch`, so the suite runs without internet access or external services. Add or update a focused test in the relevant `*.test.*` file whenever user-visible behavior changes.
 
 ## Routes and features
 

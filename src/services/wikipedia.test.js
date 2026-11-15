@@ -25,4 +25,31 @@ describe('fetchBreedSummary', () => {
     expect(result.extract).toContain('earliest horse breeds')
     expect(result.pageUrl).toBe('https://en.wikipedia.org/wiki/Morgan_horse')
   })
+
+  it('encodes a trimmed breed title and preserves the abort signal', async () => {
+    const controller = new AbortController()
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ title: 'Paint & Pony', extract: 'A breed.' }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchBreedSummary('  Paint & Pony  ', controller.signal)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://en.wikipedia.org/api/rest_v1/page/summary/Paint_%26_Pony',
+      { signal: controller.signal },
+    )
+    expect(result).toEqual({ title: 'Paint & Pony', extract: 'A breed.', thumbnail: undefined, pageUrl: undefined })
+  })
+
+  it('returns null when the article does not exist', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }))
+    await expect(fetchBreedSummary('Unknown breed')).resolves.toBeNull()
+  })
+
+  it('reports other HTTP failures', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
+    await expect(fetchBreedSummary('Morgan')).rejects.toThrow('Breed information is unavailable (HTTP 503).')
+  })
 })
