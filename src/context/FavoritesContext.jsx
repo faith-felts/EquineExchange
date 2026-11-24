@@ -1,9 +1,14 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext } from 'react'
+import usePersistentState from '../hooks/usePersistentState.js'
 
 const FavoritesContext = createContext(null)
 
 export function FavoritesProvider({ children }) {
-  const [favorites, setFavorites] = useState([])
+  const [favorites, setFavorites] = usePersistentState(
+    'equine-exchange:favorites:v1',
+    [],
+    (value) => Array.isArray(value) && value.every((id) => typeof id === 'string'),
+  )
 
   function toggleFavorite(horseId) {
     setFavorites((current) => current.includes(horseId)

@@ -246,7 +246,7 @@ main { flex: 1; }
   .hero-overlay { background: linear-gradient(90deg, rgba(20, 33, 25, .72), rgba(20, 33, 25, .14)), linear-gradient(0deg, rgba(20, 33, 25, .6), transparent 80%); }
   .hero-content { padding-block: 64px 75px; }
   .hero-kicker { max-width: 240px; font-size: 9px; }
-  .hero h1 { font-size: 63px; }
+  .hero h1 { font-size: clamp(44px, 12vw, 52px); }
   .hero-copy { max-width: 315px; font-size: 12px; }
   .hero-actions { align-items: flex-start; flex-direction: column; gap: 17px; }
   .hero-note { right: 15px; bottom: 15px; font-size: 7px; }

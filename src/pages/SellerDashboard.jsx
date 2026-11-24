@@ -47,7 +47,7 @@ export default function SellerDashboard() {
             <button type="submit" className="button button-dark form-submit">Publish listing <span>↗</span></button>
             <p className="form-notice" role="status">{notice}{createdHorse && <> <Link to={`/horses/${createdHorse.id}`}>View listing →</Link></>}</p>
           </form>
-          <p className="demo-notice">Demo marketplace: listings are saved in memory for this session. No account or payment is required.</p>
+          <p className="demo-notice">Demo marketplace: listings are saved in this browser. No account or payment is required.</p>
         </div>
       </div>
     </section>

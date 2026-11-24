@@ -15,7 +15,17 @@ function AuctionProbe() {
       <output aria-label="Added listing">{addedHorse && `${addedHorse.id}|${addedHorse.currentBid}|${addedHorse.startingBid}|${addedHorse.endsAt}|${addedHorse.status}|${addedHorse.seller}`}</output>
       <button onClick={() => placeBid('juniper', 'You', 9300)}>Place bid</button>
       <button onClick={() => placeBid('unknown', 'You', 100)}>Bid on missing horse</button>
-      <button onClick={() => setAddedHorse(addHorse({ name: 'Clover', age: 5, startingBid: '2500' }))}>Add horse</button>
+      <button onClick={() => setAddedHorse(addHorse({
+        name: 'Clover',
+        breed: 'Morgan',
+        age: 5,
+        location: 'Bend, Oregon',
+        discipline: 'Trail',
+        description: 'A calm trail partner.',
+        image: 'https://example.test/clover.jpg',
+        imageAlt: 'Clover in a field',
+        startingBid: '2500',
+      }))}>Add horse</button>
     </div>
   )
 }
@@ -34,12 +44,20 @@ describe('AuctionContext', () => {
     expect(screen.getByLabelText('Juniper bid count')).toHaveTextContent('3')
   })
 
-  it('creates a listing with numeric bids and the demo defaults', () => {
-    render(<AuctionProvider><AuctionProbe /></AuctionProvider>)
+  it('persists listings and bids with numeric values and demo defaults', () => {
+    const firstRender = render(<AuctionProvider><AuctionProbe /></AuctionProvider>)
 
     fireEvent.click(screen.getByRole('button', { name: 'Add horse' }))
     expect(screen.getByLabelText('Horse count')).toHaveTextContent('5')
     expect(screen.getByLabelText('Added listing')).toHaveTextContent(/^clover-\d+\|2500\|2500\|2026-12-15T18:00:00\|Active\|Your stable$/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Place bid' }))
+    firstRender.unmount()
+    render(<AuctionProvider><AuctionProbe /></AuctionProvider>)
+
+    expect(screen.getByLabelText('Horse count')).toHaveTextContent('5')
+    expect(screen.getByLabelText('Juniper current bid')).toHaveTextContent('9300')
+    expect(screen.getByLabelText('Juniper bid count')).toHaveTextContent('3')
   })
 
   it('throws a clear error when its hook is used without a provider', () => {

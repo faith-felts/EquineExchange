@@ -1,10 +1,28 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext } from 'react'
 import { initialHorses } from '../data/horses.js'
+import usePersistentState from '../hooks/usePersistentState.js'
 
 const AuctionContext = createContext(null)
 
+function isHorseList(value) {
+  return Array.isArray(value) && value.every((horse) => (
+    horse !== null
+    && typeof horse === 'object'
+    && ['id', 'name', 'breed', 'location', 'discipline', 'description', 'image', 'imageAlt', 'endsAt', 'status', 'seller']
+      .every((key) => typeof horse[key] === 'string')
+    && ['age', 'currentBid', 'startingBid'].every((key) => typeof horse[key] === 'number')
+    && Array.isArray(horse.bids)
+    && horse.bids.every((bid) => (
+      bid !== null
+      && typeof bid.name === 'string'
+      && typeof bid.amount === 'number'
+      && typeof bid.time === 'string'
+    ))
+  ))
+}
+
 export function AuctionProvider({ children }) {
-  const [horses, setHorses] = useState(initialHorses)
+  const [horses, setHorses] = usePersistentState('equine-exchange:horses:v1', initialHorses, isHorseList)
 
   function placeBid(horseId, bidder, amount) {
     setHorses((current) => current.map((horse) => horse.id === horseId

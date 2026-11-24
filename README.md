@@ -1,6 +1,6 @@
 # Equine Exchange
 
-Equine Exchange is a responsive React marketplace MVP for discovering horses and following simulated auctions. Buyers can search and filter sample listings, review horse details and breed background, save favorites, and place simulated bids. Sellers can create a sample listing. Listings, bids, and favorites are in-memory demo data and reset when the page is refreshed.
+Equine Exchange is a responsive React marketplace MVP for discovering horses and following simulated auctions. Buyers can search and filter sample listings, review horse details and breed background, save favorites, and place simulated bids. Sellers can create a sample listing. Listings, bids, and favorites persist in the current browser using local storage; they are not shared across browsers or devices.
 
 > **Demo limitations:** This is a frontend class project, not a live marketplace. Listings are sample data; bids do not create real offers; there are no accounts, authentication, payment processing, or backend persistence. Seller and buyer pages are demonstrations and are not protected routes.
 
@@ -50,8 +50,8 @@ Network-dependent breed lookups are mocked in component tests; service tests stu
 | `/` | Home | Marketplace introduction and featured horses |
 | `/auctions` | Browse auctions | Search by name, breed, location, or discipline; filter by breed and discipline; sort by current bid |
 | `/horses/:horseId` | Horse details | Listing details, Wikipedia breed summary, bid history, simulated bid form, and favorite toggle |
-| `/seller` | Seller dashboard | Create a horse listing; view listings created in the current session |
-| `/account` | Buyer account | Review saved horses for the current session |
+| `/seller` | Seller dashboard | Create a horse listing; view listings saved in this browser |
+| `/account` | Buyer account | Review horses saved in this browser |
 | `*` | Not found | Friendly fallback for unknown routes and listing IDs |
 
 ## API
@@ -68,15 +68,37 @@ No API key is required. The app shows loading, missing-page, and request-error s
 
 To deploy, import this repository into [Vercel](https://vercel.com/), keep the default Vite build command (`npm run build`) and output directory (`dist`), then deploy. `vercel.json` rewrites SPA paths to the app entry point so direct navigation to a route works.
 
-**Live deployment URL:** Not deployed yet. Add the Vercel URL here after deployment.
+**Live deployment URL:** [https://equine-exchange.vercel.app/](https://equine-exchange.vercel.app/)
 
 ## Screenshots
 
-Screenshots are not included yet. Capture the Home, Browse Auctions, and Horse Details views at desktop and mobile widths after running the app locally or deploying it.
+Captured from the current app at desktop (1440 × 1200) and mobile (390 × 844) viewport sizes.
+
+### Home
+
+![Home page at desktop width](./docs/screenshots/home.png)
+
+![Home page at mobile width](./docs/screenshots/home-mobile.png)
+
+### Browse auctions
+
+![Browse auctions page](./docs/screenshots/auctions.png)
+
+### Horse details
+
+![Horse details page](./docs/screenshots/horse-details.png)
+
+### Seller dashboard
+
+![Seller dashboard](./docs/screenshots/seller-dashboard.png)
+
+### Saved horses
+
+![Saved horses page](./docs/screenshots/saved-horses.png)
 
 ## Known issues and next steps
 
-- Demo changes exist only in memory and reset on refresh; this is intentional for the MVP.
+- Demo changes persist only in the current browser's local storage; they are not backed up or shared with other users and can be cleared by the user or browser.
 - Pexels-hosted images require an internet connection.
 - Auction dates and bid activity are illustrative; there is no real-time countdown or server-side bid validation.
 - Add backend persistence, authentication and role permissions, verified seller/listing workflows, real auction timing, notifications, and compliant payments in a future full-stack release.
