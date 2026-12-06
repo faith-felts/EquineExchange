@@ -31,16 +31,27 @@ npm run preview
 
 The app supports registration, login, logout, persisted in-tab sessions, and protected `/seller` and `/account` routes.
 
-By default it uses a clearly labeled demo authentication mode. Use either demo account with any password:
+When `VITE_AUTH_API_URL` is unset, the app uses demo authentication. Use either demo account with any password:
 
 | Account | Email | Role |
 | --- | --- | --- |
 | Admin | `admin@example.com` | Admin |
 | User | `user@example.com` | User |
 
-Newly registered accounts receive the user role; the demo-account email addresses are reserved and cannot be registered as regular accounts. In the seller dashboard, users can see and remove their own listings; admins can see, search, and remove listings from any seller. Admin search matches horse name, breed, location, discipline, seller, and description. New listings store the creator's user ID in browser storage. Demo users and salted password hashes are stored in browser local storage; the demo JWT is held in `sessionStorage` and expires after 30 minutes.
+New demo registrations receive the user role; the demo-account email addresses are reserved in demo mode. In the seller dashboard, users can see and remove their own listings; admins can see, search, and remove listings from any seller. Admin search matches horse name, breed, location, discipline, seller, and description. New listings store the creator's user ID in browser storage.
 
-These roles and listing-removal checks run in the browser and are for the demo only. Browser storage and client-side roles can be changed by the person using the browser, so this is not real authorization.
+### Demo authentication limitations
+
+Demo authentication is only a frontend demonstration, not a secure identity system. This remains true when the frontend is hosted on a public production URL. Do not enter real passwords, personal information, or other sensitive data.
+
+- There is no authentication server in demo mode. The demo credentials are built into the frontend; registered accounts and marketplace data are stored in the current browser and are not shared between browsers.
+- Registered passwords are salted and hashed in browser storage, but the demo uses SHA-256 (and a non-cryptographic fallback when Web Crypto is unavailable). This is not a production password-storage method.
+- The demo creates a JWT-shaped token in the browser that expires after 30 minutes. Its signature is not a server-generated, cryptographically verified JWT signature, and the client decodes claims without verifying a signature. The token is stored in `sessionStorage`, which is accessible to JavaScript and is not an `HttpOnly` cookie.
+- The displayed user role, listing owner IDs, and admin listing-removal checks are controlled by client-side state and browser storage. They can be changed or bypassed and do not provide real authorization.
+- The CSRF value is a browser-generated nonce. Without a server validating it, it does not provide CSRF protection.
+- `VITE_DEMO_AUTH_SECRET` is bundled into frontend code like any `VITE_*` variable. It only changes the input used for the demo token's placeholder hash; it is not a secret or a real signing key.
+
+These demo limitations apply whenever `VITE_AUTH_API_URL` is unset, regardless of where the frontend is deployed.
 
 For production authentication, set `VITE_AUTH_API_URL` to a secure backend base URL:
 
@@ -69,10 +80,9 @@ The current frontend keeps that returned token in `sessionStorage` and reads its
 
 - React text interpolation escapes user-provided values by default.
 - Registration, login, listing, and bid inputs use validation and error states.
-- The demo seller dashboard filters listings by owner ID and allows admins to remove any listing. This client-side check is not a substitute for server-side role and ownership enforcement.
+- The demo seller dashboard filters listings by owner ID and allows admins to remove any listing. This client-side behavior is for demonstration only; it is not a substitute for server-side role and ownership enforcement.
 - A per-tab CSRF session nonce is attached to authentication forms and API requests. Production CSRF enforcement must occur on the server and use its own validated session or origin policy.
-- The demo's JWT-shaped local token is stored in session storage; its signature is not cryptographically verified and must not be used as real authentication.
-- Passwords are never rendered or returned by the demo auth service and are stored only as salted hashes.
+- The demo token is stored in session storage, and demo password hashes stay in browser storage; neither should be treated as production authentication or password storage.
 - `VITE_AUTH_API_URL` must be public-safe configuration; API secrets must never use a `VITE_` prefix.
 - Local listings, bids, favorites, and demo accounts are browser data, not shared server records.
 
@@ -117,7 +127,7 @@ Import the repository into Vercel. Use:
 - Build command: `npm run build`
 - Output directory: `dist`
 - Environment variable: `VITE_AUTH_API_URL` if a backend authentication API is used
-- Environment variable: `VITE_DEMO_AUTH_SECRET` only to customize the demo's local fallback token label
+- Environment variable: `VITE_DEMO_AUTH_SECRET` only to customize the demo token's placeholder hash input; it is public frontend configuration, not a signing secret
 
 `vercel.json` rewrites all application paths to `index.html` for direct route navigation.
 
