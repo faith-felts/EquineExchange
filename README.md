@@ -1,19 +1,16 @@
 # Equine Exchange
 
-Equine Exchange is a responsive React marketplace MVP for discovering horses and following simulated auctions. Buyers can search and filter sample listings, review horse details and breed background, save favorites, and place simulated bids. Sellers can create a sample listing. Listings, bids, and favorites persist in the current browser using local storage; they are not shared across browsers or devices.
-
-> **Demo limitations:** This is a frontend class project, not a live marketplace. Listings are sample data; bids do not create real offers; there are no accounts, authentication, payment processing, or backend persistence. Seller and buyer pages are demonstrations and are not protected routes.
+Equine Exchange is a responsive React horse marketplace. Users can search listings, filter by breed and discipline, view horse details and breed context, save favorites, place demo bids, create listings, and manage an authenticated account.
 
 ## Technology
 
-- React 18, Vite, and React Router
-- React Context for shared auction and favorites state; local component state for forms and filters
+- React 18, Vite, React Router 7
+- React Context for authentication, auction state, and favorites
 - Wikipedia REST API for supplemental breed summaries
-- Horse photography served from Pexels
 - Vitest, jsdom, and React Testing Library
-- Vercel SPA rewrite configuration
+- Vercel deployment with SPA rewrites
 
-## Run locally
+## Local setup
 
 Requirements: Node.js 18+ and npm.
 
@@ -22,83 +19,122 @@ npm install
 npm run dev
 ```
 
-Vite prints a local URL (normally `http://localhost:5173`). To run the tests and verify the production build:
+Open the URL printed by Vite, normally `http://localhost:5173`.
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+## Authentication
+
+The app supports registration, login, logout, persisted in-tab sessions, and protected `/seller` and `/account` routes.
+
+By default it uses a clearly labeled demo authentication mode. Use either demo account with any password:
+
+| Account | Email | Role |
+| --- | --- | --- |
+| Admin | `admin@example.com` | Admin |
+| User | `user@example.com` | User |
+
+Newly registered accounts receive the user role; the demo-account email addresses are reserved and cannot be registered as regular accounts. In the seller dashboard, users can see and remove their own listings; admins can see, search, and remove listings from any seller. Admin search matches horse name, breed, location, discipline, seller, and description. New listings store the creator's user ID in browser storage. Demo users and salted password hashes are stored in browser local storage; the demo JWT is held in `sessionStorage` and expires after 30 minutes.
+
+These roles and listing-removal checks run in the browser and are for the demo only. Browser storage and client-side roles can be changed by the person using the browser, so this is not real authorization.
+
+For production authentication, set `VITE_AUTH_API_URL` to a secure backend base URL:
+
+```text
+VITE_AUTH_API_URL=https://api.example.com
+```
+
+The expected backend endpoints are:
+
+- `POST /auth/register`
+- `POST /auth/login`
+- `POST /auth/logout`
+
+Successful register and login responses must include JSON in this shape:
+
+```json
+{
+  "user": { "id": "user-id", "name": "Rider", "email": "rider@example.com", "role": "user" },
+  "token": "server-issued-token"
+}
+```
+
+The current frontend keeps that returned token in `sessionStorage` and reads its claims without verifying its signature. It sends credentials and a CSRF nonce with auth requests, but is not sufficient for production-grade token security by itself. A production backend must verify JWT signatures, enforce access control, validate input, set expiration and rotation policies, and reject CSRF requests. For role-aware dashboard controls, the authenticated user response and signed token should include the user's role. Any production listing deletion endpoint must independently verify that the requester owns the listing or has the admin role; hiding or showing a browser button is not a security boundary. Refresh-token cookies should use `HttpOnly`, `Secure`, and `SameSite` attributes. A cookie-only session would also require a backend session-validation endpoint and client rehydration flow.
+
+## Security and data
+
+- React text interpolation escapes user-provided values by default.
+- Registration, login, listing, and bid inputs use validation and error states.
+- The demo seller dashboard filters listings by owner ID and allows admins to remove any listing. This client-side check is not a substitute for server-side role and ownership enforcement.
+- A per-tab CSRF session nonce is attached to authentication forms and API requests. Production CSRF enforcement must occur on the server and use its own validated session or origin policy.
+- The demo's JWT-shaped local token is stored in session storage; its signature is not cryptographically verified and must not be used as real authentication.
+- Passwords are never rendered or returned by the demo auth service and are stored only as salted hashes.
+- `VITE_AUTH_API_URL` must be public-safe configuration; API secrets must never use a `VITE_` prefix.
+- Local listings, bids, favorites, and demo accounts are browser data, not shared server records.
+
+## API integration
+
+Horse and auction data are local sample data. The breed details view calls:
+
+```text
+GET https://en.wikipedia.org/api/rest_v1/page/summary/{encoded-breed-title}
+```
+
+The service handles loading, missing articles, request failures, and HTTP errors. It does not require an API key.
+
+## Tests
+
+Run the complete suite:
 
 ```sh
 npm test
 npm run build
 ```
 
-To preview the production build locally, run `npm run preview` after building.
+Tests cover components, contexts, auctions, favorites, protected-route behavior, authentication forms and state, API failures, and edge cases. Add focused `*.test.*` files next to changed behavior.
 
-## Tests
+## Routes
 
-Tests use Vitest with jsdom and React Testing Library. Run the complete suite with `npm test`; Vitest exits with a non-zero status if any test fails. Tests are organized beside the behavior they cover:
-
-- **Marketplace:** search, combined filters, bid sorting, empty results, and clearing filters.
-- **Horse cards and favorites:** listing content, details links, saving/removing favorites, and buyer shortlist empty/populated states.
-- **Auction state and seller listings:** bid updates, unknown listing IDs, new-listing defaults, seller form submission, and form reset.
-- **Horse details:** valid bid updates, rejected amounts below the minimum or outside $100 whole-number increments, and missing listings.
-- **Breed information:** loading, successful summary rendering, missing articles, request failures, title encoding, and HTTP errors.
-
-Network-dependent breed lookups are mocked in component tests; service tests stub `fetch`, so the suite runs without internet access or external services. Add or update a focused test in the relevant `*.test.*` file whenever user-visible behavior changes.
-
-## Routes and features
-
-| Route | View | Features |
+| Route | View | Access |
 | --- | --- | --- |
-| `/` | Home | Marketplace introduction and featured horses |
-| `/auctions` | Browse auctions | Search by name, breed, location, or discipline; filter by breed and discipline; sort by current bid |
-| `/horses/:horseId` | Horse details | Listing details, Wikipedia breed summary, bid history, simulated bid form, and favorite toggle |
-| `/seller` | Seller dashboard | Create a horse listing; view listings saved in this browser |
-| `/account` | Buyer account | Review horses saved in this browser |
-| `*` | Not found | Friendly fallback for unknown routes and listing IDs |
+| `/` | Home | Public |
+| `/auctions` | Browse auctions | Public |
+| `/horses/:horseId` | Horse details | Public |
+| `/seller` | Seller dashboard and listing moderation | Signed-in users; admin controls all listings |
+| `/account` | Buyer account | Protected |
+| `/login` | Sign in | Public |
+| `/register` | Registration | Public |
+| `*` | Not found | Public |
 
-## API
+## Vercel deployment
 
-The details page requests a public Wikipedia page summary:
+Import the repository into Vercel. Use:
 
-```text
-GET https://en.wikipedia.org/api/rest_v1/page/summary/{encoded-breed-title}
-```
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variable: `VITE_AUTH_API_URL` if a backend authentication API is used
+- Environment variable: `VITE_DEMO_AUTH_SECRET` only to customize the demo's local fallback token label
 
-No API key is required. The app shows loading, missing-page, and request-error states and links to the source article when available. Wikipedia is supplemental background only; it does not verify a horse's identity, pedigree, ownership, soundness, training, or health. Auction and listing data are local sample data, not API data.
+`vercel.json` rewrites all application paths to `index.html` for direct route navigation.
 
-## Deployment
-
-To deploy, import this repository into [Vercel](https://vercel.com/), keep the default Vite build command (`npm run build`) and output directory (`dist`), then deploy. `vercel.json` rewrites SPA paths to the app entry point so direct navigation to a route works.
-
-**Live deployment URL:** [https://equine-exchange.vercel.app/](https://equine-exchange.vercel.app/)
+Never place private API keys or backend signing secrets in Vite environment variables; values prefixed with `VITE_` are bundled into public browser code.
 
 ## Screenshots
 
-Captured from the current app at desktop (1440 × 1200) and mobile (390 × 844) viewport sizes.
+Desktop (1440 x 1200) and mobile (390 x 844) captures are stored in [`docs/screenshots/`](./docs/screenshots/).
 
-### Home
-
-![Home page at desktop width](./docs/screenshots/home.png)
-
-![Home page at mobile width](./docs/screenshots/home-mobile.png)
-
-### Browse auctions
-
-![Browse auctions page](./docs/screenshots/auctions.png)
-
-### Horse details
-
-![Horse details page](./docs/screenshots/horse-details.png)
-
-### Seller dashboard
-
+![Home page](./docs/screenshots/home.png)
+![Browse auctions](./docs/screenshots/auctions.png)
+![Horse details](./docs/screenshots/horse-details.png)
 ![Seller dashboard](./docs/screenshots/seller-dashboard.png)
+![Saved horses](./docs/screenshots/saved-horses.png)
 
-### Saved horses
+## Known issues and future work
 
-![Saved horses page](./docs/screenshots/saved-horses.png)
-
-## Known issues and next steps
-
-- Demo changes persist only in the current browser's local storage; they are not backed up or shared with other users and can be cleared by the user or browser.
-- Pexels-hosted images require an internet connection.
-- Auction dates and bid activity are illustrative; there is no real-time countdown or server-side bid validation.
-- Add backend persistence, authentication and role permissions, verified seller/listing workflows, real auction timing, notifications, and compliant payments in a future full-stack release.
+- The demo backend does not provide server-verifiable JWTs or multi-device accounts.
+- Listings, bids, and favorites persist only in the current browser.
+- A future release should add a real server with HttpOnly secure cookies, refresh rotation, server-enforced role permissions, database persistence, real auction timing, notifications, and payments.

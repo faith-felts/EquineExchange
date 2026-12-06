@@ -6,6 +6,8 @@ import HorseDetails from './pages/HorseDetails.jsx'
 import SellerDashboard from './pages/SellerDashboard.jsx'
 import BuyerAccount from './pages/BuyerAccount.jsx'
 import NotFound from './pages/NotFound.jsx'
+import AuthPage from './pages/AuthPage.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
 
 export default function App() {
   return (
@@ -16,8 +18,10 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/auctions" element={<Auctions />} />
           <Route path="/horses/:horseId" element={<HorseDetails />} />
-          <Route path="/seller" element={<SellerDashboard />} />
-          <Route path="/account" element={<BuyerAccount />} />
+          <Route path="/seller" element={<ProtectedRoute><SellerDashboard /></ProtectedRoute>} />
+          <Route path="/account" element={<ProtectedRoute><BuyerAccount /></ProtectedRoute>} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
